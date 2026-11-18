@@ -130,6 +130,7 @@
     .icon32 { width:36px; height:36px; }
     .synergy-head { display:grid; grid-template-columns:120px minmax(0,1fr); gap:var(--space-4); margin-bottom:var(--space-4); }
     .synergy-head .thumb { max-width:120px; }
+    .synergy-values { margin:2px 0 var(--space-2); padding:0; list-style:none; color:var(--muted); font-size:0.8125em; }
     .recipe-box { display:none; margin-top:var(--space-2); }
     .recipe-box.active { display:block; }
     .recipe-line { display:flex; align-items:center; gap:var(--space-2); overflow-x:auto; padding:6px 0; }
@@ -251,6 +252,7 @@
 
   <script type="module">
     import { data } from '/js/act3autochess/data.js';
+    import { oathValues } from '/js/act3autochess/oath-values.js';
 
     const STORE_KEY = 'ac-state:act3autochess';
     const MAX_SELECT = 9;
@@ -475,6 +477,14 @@
       updateSynergy();
     }
 
+    function renderOathEffects(oath) {
+      return oath.description.split('<br>').map((line, index) => {
+        const values = oathValues[oath.id]?.[index];
+        const details = values?.length ? `<ul class="synergy-values" role="list">${values.map(([label, value]) => `<li>${label} ${value}</li>`).join('')}</ul>` : '';
+        return `<div class="synergy-effect"><div>${line}</div>${details}</div>`;
+      }).join('');
+    }
+
     function updateSynergy() {
       const panel = $('[data-panel="synergy"]');
       const selected = oathKeyMap.get(String(state.synergySelected)) || oaths[0];
@@ -487,7 +497,7 @@
             <div>
               <div class="name">${selected.name}</div>
               <div class="statline"><span class="mini-pill">활성화 필요 인원 ${selected.required}</span></div>
-              <div>${selected.description}</div>
+              <div class="synergy-effects">${renderOathEffects(selected)}</div>
             </div>
           </div>
           <div class="cards-grid">${members.map(operatorCard).join('') || '<div class="empty">해당 맹약 오퍼레이터가 없습니다.</div>'}</div>
@@ -936,7 +946,8 @@
 
     loadState();
     renderTabs();
-    showTab(state.tab, false);
+    const requestedTab = new URLSearchParams(location.search).get('tab');
+    showTab(Object.hasOwn(renderers, requestedTab) ? requestedTab : state.tab, false);
   </script>
 </body>
 </html>
