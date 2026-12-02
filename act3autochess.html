@@ -64,14 +64,39 @@
 
     .topbar {
       position: sticky; top:0; z-index:50; height:var(--header-h);
-      display:grid; grid-template-columns:var(--side-w) minmax(0,1fr) var(--side-w); align-items:center; gap:var(--space-4);
+      display:grid; grid-template-columns:minmax(var(--side-w),1fr) auto minmax(var(--side-w),1fr); align-items:center; gap:var(--space-4);
       padding:var(--space-3) var(--space-4); background:var(--topbar); border-bottom:1px solid var(--border); backdrop-filter: blur(10px);
     }
-    .back-btn, .theme-btn {
-      width:48px; height:48px; display:flex; align-items:center; justify-content:center;
+    .back-btn, .theme-btn, .patch-btn {
+      width:48px; height:48px; flex:0 0 auto; display:flex; align-items:center; justify-content:center;
       border-radius:999px; text-decoration:none; background:var(--surface); border:1px solid var(--border-strong);
     }
+    .patch-btn[aria-expanded="true"] { background:var(--on-bg); color:var(--on-text); border-color:var(--on-bg); }
+    .top-actions { display:flex; align-items:center; justify-content:flex-end; gap:var(--space-2); }
     [data-theme-slot] { display:flex; justify-content:flex-end; }
+    .version-select {
+      height:48px; padding:0 30px 0 14px; border-radius:999px; border:1px solid var(--border-strong);
+      background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
+      color:var(--text); font:inherit; font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; cursor:pointer; appearance:none;
+    }
+    .version-select option { background:var(--surface); color:var(--text); }
+
+    /* 패치노트 창 */
+    .patch-pop {
+      position:fixed; z-index:60; top:calc(var(--header-h) + 8px); right:var(--space-4);
+      width:min(440px, calc(100vw - 24px)); max-height:min(72vh, 680px); display:flex; flex-direction:column;
+      background:var(--surface); color:var(--text); border:1px solid var(--border-strong); border-radius:var(--radius-md); box-shadow:var(--shadow);
+    }
+    .patch-head { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--space-3); padding:var(--space-4) var(--space-4) var(--space-3); border-bottom:1px solid var(--border); }
+    .patch-title { font-size:17px; font-weight:800; }
+    .patch-body { overflow-y:auto; padding:var(--space-2) var(--space-4) var(--space-4); font-size:14px; overscroll-behavior:contain; }
+    .patch-body h3 { margin:var(--space-4) 0 var(--space-2); font-size:15px; font-weight:800; }
+    .patch-body h4 { margin:var(--space-3) 0 4px; font-size:13px; font-weight:700; color:var(--muted); }
+    .patch-body ul { margin:0; padding-left:18px; display:grid; gap:4px; }
+    .patch-body li::marker { color:var(--faint); }
+    .patch-body b { font-weight:700; color:var(--text); }
+    .patch-body li { color:var(--muted); }
+    .pn-sub { color:var(--faint); font-size:12px; }
     .tabs { display:flex; justify-content:center; gap:var(--space-2); }
     .tab-btn {
       min-height:44px; padding:10px 16px; border-radius:999px; white-space:nowrap;
@@ -200,8 +225,17 @@
 
     @media (max-width: 900px) {
       :root { --header-h: 60px; --side-w: 44px; --avatar: 72px; }
-      .topbar { gap:var(--space-2); padding:6px var(--space-2); }
-      .back-btn, .theme-btn { width:42px; height:42px; }
+      .topbar { grid-template-columns:auto minmax(0,1fr) auto; gap:var(--space-2); padding:6px var(--space-2); }
+      .back-btn, .theme-btn, .patch-btn { width:42px; height:42px; }
+      .top-actions { gap:6px; }
+      .version-select { height:42px; padding:0 24px 0 10px; font-size:13px; background-position:right 8px center; }
+      .patch-pop { right:12px; left:12px; width:auto; max-height:75vh; }
+    }
+    @media (max-width: 560px) {
+      /* 좁은 화면에서는 탭 자리를 넓히려고 오른쪽 버튼을 줄인다 */
+      .back-btn, .theme-btn, .patch-btn { width:38px; height:38px; }
+      .top-actions { gap:4px; }
+      .version-select { height:38px; padding:0 20px 0 8px; font-size:12px; background-position:right 6px center; background-size:10px; }
       .tabs { justify-content:flex-start; overflow-x:auto; scrollbar-width:none; }
       .tabs::-webkit-scrollbar { display:none; }
       .tab-btn { min-height:38px; padding:6px 12px; }
@@ -239,8 +273,24 @@
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
     </a>
     <nav class="tabs" aria-label="탭 메뉴"></nav>
-    <div data-theme-slot></div>
+    <div class="top-actions">
+      <select class="version-select" data-version-select aria-label="패치 적용 버전" title="패치 적용 버전"></select>
+      <button type="button" class="patch-btn" data-patch-btn aria-label="패치노트" title="패치노트" aria-haspopup="dialog" aria-expanded="false" aria-controls="patch-pop" hidden>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+      </button>
+      <div data-theme-slot></div>
+    </div>
   </header>
+  <section class="patch-pop" id="patch-pop" role="dialog" aria-labelledby="patch-title" hidden>
+    <div class="patch-head">
+      <div>
+        <div class="patch-title" id="patch-title"></div>
+        <div class="sub" style="font-size:13px;" data-patch-sub></div>
+      </div>
+      <button type="button" class="sheet-close" data-patch-close aria-label="패치노트 닫기">✕</button>
+    </div>
+    <div class="patch-body" data-patch-body></div>
+  </section>
   <main id="content">
     <section class="panel" data-panel="strategy"></section>
     <section class="panel" data-panel="synergy"></section>
@@ -251,8 +301,12 @@
   <dialog class="sheet" id="op-sheet" aria-label="오퍼레이터 특질"></dialog>
 
   <script type="module">
-    import { data } from '/js/act3autochess/data.js';
-    import { oathValues } from '/js/act3autochess/oath-values.js';
+    import { versions } from '/js/act3autochess/versions.js';
+    import { patchNotes } from '/js/act3autochess/patch-notes.js';
+
+    // 패치 적용 버전: ?v= 로 고르고, 없으면 최신(versions[0])
+    const version = versions.find(v => v.id === new URLSearchParams(location.search).get('v')) || versions[0];
+    const [{ data }, { oathValues }] = await Promise.all([import(version.data), import(version.values)]);
 
     const STORE_KEY = 'ac-state:act3autochess';
     const MAX_SELECT = 9;
@@ -944,6 +998,50 @@
       saveState();
     }
 
+    /* 패치 적용 버전 선택 · 패치노트 */
+    function setupVersion() {
+      const select = $('[data-version-select]');
+      select.innerHTML = versions.map(v => `<option value="${v.id}" title="${v.date}">${v.id}</option>`).join('');
+      select.value = version.id;
+      select.addEventListener('change', () => {
+        // 최신 버전은 주소에서 v를 지워 기본값으로 둔다
+        const url = new URL(location.href);
+        if (select.value === versions[0].id) url.searchParams.delete('v');
+        else url.searchParams.set('v', select.value);
+        location.assign(url);
+      });
+
+      const notes = version.base ? null : patchNotes[version.id];
+      const btn = $('[data-patch-btn]');
+      const pop = $('#patch-pop');
+      if (!notes) return;
+      btn.hidden = false;
+      $('#patch-title').textContent = `${version.id} 패치노트`;
+      $('[data-patch-sub]', pop).textContent = [notes.date, notes.note].filter(Boolean).join(' · ');
+      const list = items => `<ul role="list">${items.map(t => `<li>${t}</li>`).join('')}</ul>`;
+      $('[data-patch-body]', pop).innerHTML = notes.sections.map(s => `
+        <section>
+          <h3>${s.title}</h3>
+          ${s.items ? list(s.items) : ''}
+          ${(s.groups || []).map(g => `<h4>${g.title}</h4>${list(g.items)}`).join('')}
+        </section>`).join('');
+
+      const setOpen = open => {
+        pop.hidden = !open;
+        btn.setAttribute('aria-expanded', String(open));
+        if (open) $('[data-patch-close]', pop).focus();
+      };
+      btn.addEventListener('click', () => setOpen(pop.hidden));
+      $('[data-patch-close]', pop).addEventListener('click', () => { setOpen(false); btn.focus(); });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && !pop.hidden) { setOpen(false); btn.focus(); }
+      });
+      document.addEventListener('pointerdown', e => {
+        if (!pop.hidden && !pop.contains(e.target) && !btn.contains(e.target)) setOpen(false);
+      });
+    }
+
+    setupVersion();
     loadState();
     renderTabs();
     const requestedTab = new URLSearchParams(location.search).get('tab');
