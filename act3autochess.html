@@ -1001,7 +1001,7 @@
     /* 패치 적용 버전 선택 · 패치노트 */
     function setupVersion() {
       const select = $('[data-version-select]');
-      select.innerHTML = versions.map(v => `<option value="${v.id}" title="${v.date}">${v.id}</option>`).join('');
+      select.innerHTML = versions.map(v => `<option value="${v.id}" title="${v.date}">${v.label}</option>`).join('');
       select.value = version.id;
       select.addEventListener('change', () => {
         // 최신 버전은 주소에서 v를 지워 기본값으로 둔다
@@ -1016,7 +1016,7 @@
       const pop = $('#patch-pop');
       if (!notes) return;
       btn.hidden = false;
-      $('#patch-title').textContent = `${version.id} 패치노트`;
+      $('#patch-title').textContent = `${version.label} 패치노트`;
       $('[data-patch-sub]', pop).textContent = [notes.date, notes.note].filter(Boolean).join(' · ');
       const list = items => `<ul role="list">${items.map(t => `<li>${t}</li>`).join('')}</ul>`;
       $('[data-patch-body]', pop).innerHTML = notes.sections.map(s => `
